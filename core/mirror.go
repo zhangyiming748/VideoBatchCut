@@ -100,12 +100,15 @@ func Mirror(root string, force bool) {
 				continue
 			}
 		}
-		// 再用 MediaInfo 判断视频编码：已是 AVC 或 HEVC 的直接跳过，
+		// 再用 MediaInfo 判断视频编码：已是 AVC 或 HEVC 且容器为 MP4/MKV 的直接跳过，
 		// 不重新创建一个编码相同的镜像文件；force 模式下跳过该检测，
 		// 无论什么编码都重新生成镜像。
+		// 非 MP4/MKV 后缀的视频，即使编码是 AVC/HEVC，也必须镜像：因为镜像产物统一
+		// 为 MP4 容器，原容器不同（如 avi/mov/flv 等）时仍需转换容器以便打点。
 		if !force {
+			ext := strings.ToLower(filepath.Ext(video))
 			mi := FastMediaInfo.GetStandMediaInfo(video)
-			if mi.Video.Format == "AVC" || mi.Video.Format == "HEVC" {
+			if (ext == ".mp4" || ext == ".mkv") && (mi.Video.Format == "AVC" || mi.Video.Format == "HEVC") {
 				log.Printf("文件%s已是%s编码，跳过镜像创建\n", video, mi.Video.Format)
 				continue
 			}
