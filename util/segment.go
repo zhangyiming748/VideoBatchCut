@@ -4,11 +4,9 @@
 package util
 
 import (
-	"bufio"
 	"fmt"
 	"os"
 	"path/filepath"
-	"regexp"
 	"strconv"
 	"strings"
 )
@@ -61,64 +59,185 @@ func FormatSecondToHMS(seconds float64) string {
 	return fmt.Sprintf("%02d:%02d:%02d.%03d", hours, minutes, secs, ms)
 }
 
-// ParseSegments 解析proj.llc文件中的片段信息
-// filename: proj.llc文件路径
-// 返回: 片段列表和可能的错误
+// ParseSegments 解析 proj.llc 工程文件中的片段信息。
+// 按 key-value 方式读取每个对象：start/end/name/selected 等字段顺序无关，
+// 额外字段会被忽略；字符串支持单/双引号及常见转义。
 func ParseSegments(filename string) ([]Segment, error) {
-	file, err := os.Open(filename)
+	data, err := os.ReadFile(filename)
 	if err != nil {
 		return nil, err
 	}
-	defer file.Close()
 
+	tokens := tokenizeLLC(data)
 	var segments []Segment
-	var currentSegment *Segment
+	var stack []map[string]string
 
-	// 用于提取数值的正则表达式
-	numRegex := regexp.MustCompile(`[-]?\d+\.?\d*`)
+	for i := 0; i < len(tokens); {
+		tok := tokens[i]
 
-	scanner := bufio.NewScanner(file)
-	for scanner.Scan() {
-		line := strings.TrimSpace(scanner.Text())
-
-		// 开始新的段落
-		if strings.Contains(line, "{") {
-			currentSegment = &Segment{}
+		if tok == "{" {
+			stack = append(stack, make(map[string]string))
+			i++
 			continue
 		}
 
-		// 结束当前段落
-		if strings.Contains(line, "},") {
-			if currentSegment != nil {
-				segments = append(segments, *currentSegment)
-				currentSegment = nil
+		if tok == "}" {
+			if len(stack) > 0 {
+				cur := stack[len(stack)-1]
+				stack = stack[:len(stack)-1]
+				if seg, ok := segmentFromMap(cur); ok {
+					segments = append(segments, seg)
+				}
 			}
+			i++
 			continue
 		}
 
-		// 解析字段
-		if currentSegment != nil {
-			if strings.Contains(line, "start:") {
-				if num := numRegex.FindString(line); num != "" {
-					currentSegment.Start, _ = strconv.ParseFloat(num, 64)
+		// 数组符号与逗号不参与键值解析
+		if tok == "[" || tok == "]" || tok == "," {
+			i++
+			continue
+		}
+
+		// key : value
+		if len(stack) > 0 && i+2 < len(tokens) && tokens[i+1] == ":" {
+			key := strings.ToLower(tok)
+			stack[len(stack)-1][key] = tokens[i+2]
+			i += 3
+			continue
+		}
+
+		i++
+	}
+
+	return segments, nil
+}
+
+// tokenizeLLC 把类似 JSON5/JS 对象字面量的内容拆成 token。
+// 支持 // 与 /* */ 注释、单/双引号字符串、数字、标识符/裸键。
+func tokenizeLLC(data []byte) []string {
+	var tokens []string
+	i := 0
+	for i < len(data) {
+		c := data[i]
+
+		if isSpace(c) {
+			i++
+			continue
+		}
+
+		if c == '/' && i+1 < len(data) {
+			if data[i+1] == '/' {
+				i += 2
+				for i < len(data) && data[i] != '\n' && data[i] != '\r' {
+					i++
 				}
-			} else if strings.Contains(line, "end:") {
-				if num := numRegex.FindString(line); num != "" {
-					currentSegment.End, _ = strconv.ParseFloat(num, 64)
+				continue
+			}
+			if data[i+1] == '*' {
+				i += 2
+				for i+1 < len(data) && !(data[i] == '*' && data[i+1] == '/') {
+					i++
 				}
-			} else if strings.Contains(line, "name:") {
-				parts := strings.Split(line, ":")
-				if len(parts) > 1 {
-					currentSegment.Name = strings.Trim(parts[1], " ',")
-				}
+				i += 2
+				continue
 			}
 		}
+
+		if c == '{' || c == '}' || c == '[' || c == ']' || c == ',' || c == ':' {
+			tokens = append(tokens, string(c))
+			i++
+			continue
+		}
+
+		if c == '\'' || c == '"' {
+			quote := c
+			i++
+			var b strings.Builder
+			for i < len(data) {
+				if data[i] == '\\' && i+1 < len(data) {
+					i++
+					switch data[i] {
+					case 'n':
+						b.WriteByte('\n')
+					case 't':
+						b.WriteByte('\t')
+					case 'r':
+						b.WriteByte('\r')
+					case '\\':
+						b.WriteByte('\\')
+					case '\'':
+						b.WriteByte('\'')
+					case '"':
+						b.WriteByte('"')
+					default:
+						b.WriteByte(data[i])
+					}
+					i++
+					continue
+				}
+				if data[i] == quote {
+					i++
+					break
+				}
+				b.WriteByte(data[i])
+				i++
+			}
+			tokens = append(tokens, b.String())
+			continue
+		}
+
+		if isDigit(c) || (c == '-' && i+1 < len(data) && isDigit(data[i+1])) {
+			start := i
+			i++
+			for i < len(data) && (isDigit(data[i]) || data[i] == '.' || data[i] == 'e' || data[i] == 'E' || data[i] == '+' || data[i] == '-') {
+				i++
+			}
+			tokens = append(tokens, string(data[start:i]))
+			continue
+		}
+
+		if isIdentStart(c) {
+			start := i
+			i++
+			for i < len(data) && isIdentChar(data[i]) {
+				i++
+			}
+			tokens = append(tokens, string(data[start:i]))
+			continue
+		}
+
+		i++
+	}
+	return tokens
+}
+
+func isSpace(c byte) bool {
+	return c == ' ' || c == '\t' || c == '\n' || c == '\r' || c == '\f' || c == '\v'
+}
+
+func isDigit(c byte) bool { return c >= '0' && c <= '9' }
+
+func isIdentStart(c byte) bool {
+	return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || c == '_' || c == '$'
+}
+
+func isIdentChar(c byte) bool {
+	return isIdentStart(c) || isDigit(c) || c == '-'
+}
+
+// segmentFromMap 把对象内的键值对转成 Segment。
+// 只有对象里至少包含 start 或 end 时才认为是一个片段。
+func segmentFromMap(m map[string]string) (Segment, bool) {
+	_, hasStart := m["start"]
+	_, hasEnd := m["end"]
+	if !hasStart && !hasEnd {
+		return Segment{}, false
 	}
 
-	// 处理最后一个段落（如果有的话）
-	if currentSegment != nil {
-		segments = append(segments, *currentSegment)
-	}
-
-	return segments, scanner.Err()
+	var seg Segment
+	seg.Start, _ = strconv.ParseFloat(m["start"], 64)
+	seg.End, _ = strconv.ParseFloat(m["end"], 64)
+	seg.Name = m["name"]
+	return seg, true
 }

@@ -1,0 +1,36 @@
+{
+  version: 2,
+  mediaFileName: 'ATFB-341-C.mp4',
+  cutSegments: [
+    {
+      start: 0,
+      end: 112.379046,
+      name: '',
+      selected: true,
+    },
+    {
+      start: 112.379046,
+      end: 1747.280614,
+      name: '',
+      selected: true,
+    },
+    {
+      start: 1747.280614,
+      end: 2982.882882882883,
+      name: '',
+      selected: true,
+    },
+    {
+      start: 2982.882882882883,
+      end: 4669.602936269604,
+      name: '',
+      selected: true,
+    },
+    {
+      start: 4669.602936269604,
+      end: 7324.691358,
+      name: '',
+      selected: true,
+    },
+  ],
+}
