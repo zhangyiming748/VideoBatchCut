@@ -6,9 +6,11 @@ import (
 	"fmt"
 	"log"
 	"path/filepath"
+	"strings"
 )
 
-// CutBySegments 根据给定的片段列表切割视频文件
+// CutBySegments 根据给定的片段列表切割视频文件。
+// 如果某段的 Name 非空，则输出文件按 Name 命名；否则继续按序号命名。
 // mp4: 输入视频文件路径
 // segments: 切割片段列表
 func CutBySegments(mp4 string, segments []util.Segment) error {
@@ -17,11 +19,27 @@ func CutBySegments(mp4 string, segments []util.Segment) error {
 	if len(segments) > 99 {
 		width = 3
 	}
+	used := make(map[string]bool)
 	for i, segment := range segments {
-		// 按统一宽度补零，例如总数99时为 01、02，总数超过99时为 001、002
+		// 默认按序号命名
 		index := fmt.Sprintf("%0*d", width, i+1)
+
+		// 如果 name 非空，则优先按 name 命名，并做清理与段间去重
+		if name := strings.TrimSpace(segment.Name); name != "" {
+			base := sanitizeFileName(name)
+			unique := base
+			suffix := 1
+			for used[unique] {
+				unique = fmt.Sprintf("%s_%d", base, suffix)
+				suffix++
+			}
+			used[unique] = true
+			index = unique
+		} else {
+			used[index] = true
+		}
+
 		total := fmt.Sprintf("%0*d", width, len(segments))
-		// 构造输出文件名，格式为 "01.mp4"
 		start := util.FormatSecondToHMS(segment.Start)
 		end := util.FormatSecondToHMS(segment.End)
 		// 调用 CutBySegment 函数进行切割
@@ -30,6 +48,25 @@ func CutBySegments(mp4 string, segments []util.Segment) error {
 		}
 	}
 	return nil
+}
+
+// sanitizeFileName 清理文件名中不能使用的字符，限制长度并保证非空。
+func sanitizeFileName(name string) string {
+	name = strings.TrimSpace(name)
+	replacer := strings.NewReplacer(
+		"<", "_", ">", "_", ":", "_", "\"", "_",
+		"/", "_", "\\", "_", "|", "_", "?", "_", "*", "_",
+	)
+	name = replacer.Replace(name)
+	// 移除末尾的空格和点，避免 Windows 拒绝创建
+	name = strings.TrimRight(name, " .")
+	if len(name) > 100 {
+		name = name[:100]
+	}
+	if name == "" {
+		name = "_"
+	}
+	return name
 }
 
 // CutBySegment 执行单个视频片段的切割
