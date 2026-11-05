@@ -39,12 +39,6 @@ github.com/zhangyiming748/GracefullyExit v0.2.1 h1:EtcmAoUJnvAtFu4I26XAg4cIyuSyu
 github.com/zhangyiming748/GracefullyExit v0.2.1/go.mod h1:ktsDYmQ6K+lnFctelSZvQe7sdDj+3APF3c5hESiljjY=
 github.com/zhangyiming748/archive v0.2.0 h1:1BEB9+vcZW6hWkMd8Nk+/J/n684nY7Vf8/Gl0/tbHYI=
 github.com/zhangyiming748/archive v0.2.0/go.mod h1:TQdo1x5D0PhTIEe5x3UoMycp+5qodBfZvlFtFJNdR8Q=
-github.com/zhangyiming748/finder v0.0.13 h1:51lUKk7fYsqHGCZztykVPgLnZ30WWd+po/XoMn6+i5U=
-github.com/zhangyiming748/finder v0.0.13/go.mod h1:92Nl48xt4VYxeyQIlYuxvhX+sCVba9SlKEWKMHzzDdA=
-github.com/zhangyiming748/finder v0.0.14 h1:FsN88wtboxTqzQqKu4HK69Rh1Fq1vcFi5UkToAzpZrw=
-github.com/zhangyiming748/finder v0.0.14/go.mod h1:92Nl48xt4VYxeyQIlYuxvhX+sCVba9SlKEWKMHzzDdA=
-github.com/zhangyiming748/finder v0.0.15 h1:fVfNRWInRP7Ha1ZDlVEbw7c5l9ttsJwlNSF6/uP1/0w=
-github.com/zhangyiming748/finder v0.0.15/go.mod h1:92Nl48xt4VYxeyQIlYuxvhX+sCVba9SlKEWKMHzzDdA=
 github.com/zhangyiming748/finder v0.0.16 h1:Ie8HfjXdXKBIo9MsP7vukLY3UQv6kFv2kHHz+/5zbCk=
 github.com/zhangyiming748/finder v0.0.16/go.mod h1:JR9tzFzcJxNMRTNvV8Y9kV5fBSFu/CpqMRTCrEYXRGU=
 github.com/zhangyiming748/lumberjack v0.0.1 h1:/r1XMBfGVZ/ZrRU56vl0aKeVddidi3388ETLLCWxoW4=
