@@ -441,6 +441,21 @@ func audioStreamCount(input string) int {
 	return n
 }
 
+// SubtitleStreamCount 返回输入文件的字幕流数量；探测失败返回错误，由调用方决定是否继续。
+func SubtitleStreamCount(input string) (int, error) {
+	streams, err := probeStreams(input)
+	if err != nil {
+		return 0, err
+	}
+	n := 0
+	for _, s := range streams {
+		if len(s) >= 1 && s[0] == "subtitle" {
+			n++
+		}
+	}
+	return n, nil
+}
+
 // allStreamMaps 返回“保留全部流”的映射参数：视频/音频/字幕逐类映射，
 // "?" 保证输入没有该类流时不报错。
 //

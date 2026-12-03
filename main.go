@@ -141,15 +141,21 @@ func main() {
 	var mergeCmd = &cobra.Command{
 		Use:   "merge",
 		Short: "内嵌字幕",
-		Long:  "遍历根目录下的每个子文件夹，将同一文件夹内同名的 MP4 和 SRT 配对，在视频流和音频流直接复制的前提下把 SRT 内嵌进 MP4",
+		Long:  "默认将同一文件夹内同名的视频和字幕配对并覆盖原视频；--multi 启用多字幕模式：MP4 同时内嵌英文字幕（同名或 .eng）与中文字幕（.zh-CN 等），输出 _softsub.mp4，保留原视频和外部字幕",
 		Run: func(cmd *cobra.Command, args []string) {
 			dir, _ := cmd.Flags().GetString("dir")
+			multi, _ := cmd.Flags().GetBool("multi")
 			fmt.Printf("开始执行字幕内嵌任务...\n根目录：%s\n", dir)
+			if multi {
+				core.MergeMulti(dir)
+				return
+			}
 			core.Merge(dir)
 		},
 	}
 	// 为 merge 命令添加标志，并用 cobra 自带的必填校验强制要求 --dir
 	mergeCmd.Flags().StringP("dir", "d", "./", "根目录路径 (必需)")
+	mergeCmd.Flags().Bool("multi", false, "启用多字幕模式：英文/中文同时内嵌，输出 *_softsub.mp4，保留原文件")
 	mergeCmd.MarkFlagRequired("dir")
 
 	// 添加version命令
