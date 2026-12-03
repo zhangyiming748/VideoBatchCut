@@ -158,23 +158,50 @@ go build -o vbc main.go
 
 ```bash
 # 基本用法
-./vbc cut --root "/path/to/video/folder"
+./vbc cut --dir "/path/to/video/folder"
 
 # 示例
-./vbc cut --root "/Users/username/videos"
+./vbc cut -d "/Users/username/videos"
 ```
 
 #### 2. 快速MP4转换命令 (fastmp4)
 
 ```bash
 # 基本用法
-./vbc fastmp4 --root "/path/to/video/folder"
+./vbc fastmp4 --dir "/path/to/video/folder"
 
 # 示例
-./vbc fastmp4 --root "/Users/username/videos"
+./vbc fastmp4 -d "/Users/username/videos"
 ```
 
-#### 3. 字幕内嵌命令 (merge)
+#### 3. 镜像MP4命令 (mirror)
+
+在原视频相同位置生成扩展名前加 `_mirror` 后缀的 MP4 文件，**不修改原视频**，供其他软件打断点使用。
+
+```bash
+./vbc mirror --dir "/path/to/video/folder"
+
+# 强制模式：跳过 AVC/HEVC 编码检测，所有视频都重新生成镜像
+./vbc mirror -d "/Users/username/videos" -f
+```
+
+#### 4. 强制转换命令 (fix)
+
+无论视频是什么扩展名或编码格式，都强制转换为 MP4 容器的 H264（硬件加速）。无论成功失败均保留原文件，新文件在扩展名前加 `duplicate` 后缀。
+
+```bash
+./vbc fix --dir "/path/to/video/folder"
+```
+
+#### 5. 归档转换命令 (archive)
+
+转换文件夹中已经过分割的视频文件。
+
+```bash
+./vbc archive --dir "/path/to/video/folder"
+```
+
+#### 6. 字幕内嵌命令 (merge)
 
 默认模式：递归遍历根目录，将同一文件夹内同名的视频与字幕配对并内嵌。MP4 视频通常直接复制视频/音频流；非 MP4 视频会按硬件自动选择编码器转为 MP4。成功后**替换原视频并删除已内嵌的外部字幕**。
 
@@ -191,13 +218,13 @@ go build -o vbc main.go
 ./vbc merge -d "/path/to/video/folder" --multi=true
 ```
 
-#### 4. 查看版本信息
+#### 7. 查看版本信息
 
 ```bash
 ./vbc version
 ```
 
-#### 5. 获取帮助信息
+#### 8. 获取帮助信息
 
 ```bash
 # 总体帮助
@@ -248,8 +275,8 @@ name: segment2
 /videos/
 ├── myvideo.mp4
 ├── myvideo-proj.llc
-└── another-video.mp4
-    └── another-video-proj.llc
+├── another-video.mp4
+└── another-video-proj.llc
 ```
 
 ## 命令详解
@@ -257,15 +284,34 @@ name: segment2
 ### cut 命令
 
 - **功能**：根据LosslessCut项目文件进行精确视频切割
-- **参数**：`--root` 指定要处理的根目录
+- **参数**：`-d, --dir` 指定要处理的根目录
 - **输出**：在原目录生成编号的视频片段文件
 
 ### fastmp4 命令
 
 - **功能**：快速转换视频为优化的MP4格式
-- **参数**：`--root` 指定要处理的根目录
+- **参数**：`-d, --dir` 指定要处理的根目录
 - **特点**：使用高效的编码参数，快速完成格式转换
 - **输入处理**：只区分两种情况 —— MP4 与非 MP4。MP4 文件原地重编码后替换；非 MP4 文件（含 MKV，不做特殊处理）一律转成同名 MP4，原文件删除
+
+### mirror 命令
+
+- **功能**：使用硬件加速在原视频相同位置生成扩展名前加 `_mirror` 后缀的 MP4 文件，不修改原视频，供其他软件打断点使用
+- **参数**：
+  - `-d, --dir`：根目录路径（必填）
+  - `-f, --force`：可选，布尔值，默认 `false`。指定后跳过 AVC/HEVC 编码检测，所有视频都重新生成镜像
+- **输出**：`原文件名_mirror.mp4`，原视频保持不变
+
+### fix 命令
+
+- **功能**：无论视频是什么扩展名或编码格式，都使用硬件加速强制转换为 MP4 容器的 H264
+- **参数**：`-d, --dir` 指定要处理的根目录（必填）
+- **输出**：新文件在扩展名前加 `duplicate` 后缀，无论成功失败均保留原文件
+
+### archive 命令
+
+- **功能**：转换文件夹中已经经过分割的视频文件
+- **参数**：`-d, --dir` 指定要处理的根目录（必填）
 
 ### merge 命令
 
