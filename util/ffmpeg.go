@@ -32,7 +32,7 @@ package util
 
 import (
 	"bytes"
-	"encoding/csv"
+	"encoding/json"
 	"fmt"
 	"log"
 	"os"
@@ -393,17 +393,32 @@ func subtitleCodecForOutput(output string) []string {
 }
 
 // probeStreams 用 ffprobe 列出输入文件的所有流，每行返回 "类型,编码名"（如 "subtitle,hdmv_pgs_subtitle"）。
+// 使用 JSON 输出并按字段名取值：不同 ffprobe 版本对 csv=p=0 的字段输出顺序不一致，
+// 不能依赖 codec_type / codec_name 的先后顺序。
 func probeStreams(input string) ([][]string, error) {
 	cmd := exec.Command("ffprobe", "-v", "error",
 		"-show_entries", "stream=codec_type,codec_name",
-		"-of", "csv=p=0", input)
+		"-of", "json", input)
 	var stdout, stderr bytes.Buffer
 	cmd.Stdout = &stdout
 	cmd.Stderr = &stderr
 	if err := cmd.Run(); err != nil {
 		return nil, fmt.Errorf("ffprobe 探测 %s 失败: %w (%s)", input, err, strings.TrimSpace(stderr.String()))
 	}
-	return csv.NewReader(bytes.NewReader(bytes.TrimSpace(stdout.Bytes()))).ReadAll()
+	var probe struct {
+		Streams []struct {
+			CodecType string `json:"codec_type"`
+			CodecName string `json:"codec_name"`
+		} `json:"streams"`
+	}
+	if err := json.Unmarshal(stdout.Bytes(), &probe); err != nil {
+		return nil, fmt.Errorf("解析 ffprobe 输出 %s 失败: %w", input, err)
+	}
+	streams := make([][]string, 0, len(probe.Streams))
+	for _, s := range probe.Streams {
+		streams = append(streams, []string{s.CodecType, s.CodecName})
+	}
+	return streams, nil
 }
 
 // IncompatibleSubtitles 返回输入文件中无法封装进目标容器（按输出扩展名判定）的字幕编码列表。
