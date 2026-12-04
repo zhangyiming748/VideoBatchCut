@@ -155,7 +155,7 @@ func main() {
 	}
 	// 为 merge 命令添加标志，并用 cobra 自带的必填校验强制要求 --dir
 	mergeCmd.Flags().StringP("dir", "d", "./", "根目录路径 (必需)")
-	mergeCmd.Flags().Bool("multi", false, "启用多字幕模式：英文/中文同时内嵌，输出 *_softsub.mp4，保留原文件")
+	mergeCmd.Flags().BoolP("multi","m", false, "启用多字幕模式：英文/中文同时内嵌，输出 *_softsub.mp4，保留原文件")
 	mergeCmd.MarkFlagRequired("dir")
 
 	// 添加version命令

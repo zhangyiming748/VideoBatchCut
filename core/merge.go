@@ -194,6 +194,22 @@ func MergeMulti(root string) {
 				log.Printf("文件夹%s中%s合并多字幕失败: %v\n", folder, fileName, err)
 				continue
 			}
+
+			// 合并成功：删除原视频和本次用到的外部字幕，只保留 _softsub 成品
+			if err := os.Remove(videoPath); err != nil {
+				log.Printf("删除原视频%s失败: %v\n", videoPath, err)
+			}
+			for _, subPath := range langSubs {
+				if err := os.Remove(subPath); err != nil {
+					log.Printf("删除字幕文件%s失败: %v\n", subPath, err)
+				}
+			}
+
+			// 把成品重命名为原视频文件名，对外表现与原文件一致
+			if err := os.Rename(outPath, videoPath); err != nil {
+				log.Printf("重命名%s为%s失败: %v\n", outPath, videoPath, err)
+			}
+
 			if GracefullyExit.ShouldExit() {
 				log.Println("收到退出信号，结束任务")
 				os.Exit(0)
@@ -202,7 +218,6 @@ func MergeMulti(root string) {
 	}
 	log.Println("多字幕内嵌任务全部完成")
 }
-
 // matchSRTToVideo 把字幕文件名主干匹配到实际存在的视频主干名，并识别语言类别。
 // 必须先知道目录里有哪些视频，避免把视频名本身含点号的字幕误判成语言后缀。
 //
